@@ -244,6 +244,32 @@ There are situations in which these tools are insufficient for a specific plugin
 more standard use-cases will be supported here.
 
 
+## Bazel Flags for Protobuf
+
+A documentation generator that reads a descriptor set needs `source_code_info` to recover comments
+from the `.proto` files. By default, `proto_library` omits this field. If the example `BUILD` file
+above is at the workspace root, the following command includes comments and source locations for
+`proto_c`.
+
+```sh
+bazel build --experimental_proto_descriptor_sets_include_source_info //:proto_c
+```
+
+The flag passes `--include_source_info` to `protoc`. The resulting file,
+`bazel-bin/proto_c-descriptor-set.proto.bin`, contains the descriptor for `C.proto`.
+Each [`proto_library`](https://bazel.build/reference/be/protocol-buffer#proto_library) produces its
+own descriptor set, so read the sets for `proto_a` and `proto_b` as well if you need their comments.
+
+Two other [Bazel flags](https://bazel.build/reference/command-line-reference) help catch problems
+with imports.
+
+- `--strict_proto_deps=error` (the default) checks that each `proto_library` declares its direct
+  dependencies. If `C.proto` imports `A.proto`, keep `:proto_a` in the `deps` of `:proto_c` even if
+  `:proto_b` also depends on `:proto_a`.
+- `--protocopt=--fatal_warnings` makes `protoc` fail the build on warnings such as an unused import.
+  Repeat `--protocopt` to pass more than one option to `protoc`.
+
+
 ## Common Issues
 
 When working with Protobuf and gRPC under Bazel, there are some issues that are widely seen by many
